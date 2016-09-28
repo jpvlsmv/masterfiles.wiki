@@ -1,4 +1,4 @@
-Results from working on the apt_get package module:
+# Results from working on the apt_get package module:
 
 I wanted a clean environment, so I went with a Vagrant box that I could build at destroy at will.  The vagrantfile reduces to:
 ```
@@ -28,20 +28,23 @@ Vagrant.configure(2) do |config|
     echo '---------------'
     echo 'These packages should NOT be Installed:'
     /usr/bin/apt-cache policy thispackagedoesnotexist rrdtool nethack-x11 | grep -e '^[^ ]' -e Installed:
+    echo 'Downloaded file:'
+    ls -l /var/cache/apt/archives/nethack-x11*
     echo '*******************************************************************************************'
   SHELL
 end
 ```
+On the provisioning script, everything above the copy from my repository is based on the Travis-ci testing that is done on the masterfiles.  It probably does a lot more than is necessary.
 
 I picked some packages more or less at random to test various aspects of the module:
-. Make sure base-files is present (It's a base package, can't get far without it)
-. Install redis-server from the default repository (This is not part of the base image)
-. Try to install "thispackagedoesnotexist" to check error handling
-. Local file install
-. Install collectd-core.  This Recommends: rrdtool (among other things), but I give the promise APT::Install-Recommends=0 to hopefully prevent rrdtool from getting installed.
-. Check that rrdtool wasn't installed, but don't remove it if it was
-. Pass a single option -qqqqqqq to see just how quiet apt-get can be
-. Test the download-only option (nethack-x11) (non-convergent, but an interesting syntax example).
+* Make sure base-files is present (It's a base package, can't get far without it)
+* Install redis-server from the default repository (This is not part of the base image)
+* Try to install "thispackagedoesnotexist" to check error handling
+* Local file install
+* Install collectd-core.  This Recommends: rrdtool (among other things), but I give the promise APT::Install-Recommends=0 to hopefully prevent rrdtool from getting installed.
+* Check that rrdtool wasn't installed, but don't remove it if it was
+* Pass a single option -qqqqqqq to see just how quiet apt-get can be
+* Test the download-only option (nethack-x11) (non-convergent, but an interesting syntax example).
 
 Here's the testrunner.cf file:
 ```
@@ -119,6 +122,7 @@ bundle agent download_only(x)
       options => { "-o", "Apt::Get::Download-Only=1" };
 }
 ```
+For some reason, I did need to duplicate several portions of the CFEngine StdLib in my vagrant workdirectory: commands.cf, common.cf, files.cf, packages.cf, and paths.cf.  (Copy them from any masterfiles)
 
 And here's the output from a successful run:
 ```
@@ -172,5 +176,11 @@ And here's the output from a successful run:
 ==> default:   Installed: (none)
 ==> default: nethack-x11:
 ==> default:   Installed: (none)
+==> default: Downloaded file:
+==> default: -rw-r--r-- 1 root root 992390 Oct 18  2011 /var/cache/apt/archives/nethack-x11_3.4.3-12.2_amd64.deb
 ==> default: *******************************************************************************************
 ```
+
+Since this module protocol uses stdin and stdout for communication (and anything unexpected is an error, including anything written to stderr) I had to find a different way of printf-debugging my way through.  I settled on `import syslog` and dumping things into the vagrant machine's /var/log/syslog.
+
+And the problem turned out to be that cfengine was talking to my module using "options=foo" and I was expecting "Options=foo".
