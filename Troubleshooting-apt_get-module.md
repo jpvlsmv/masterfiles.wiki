@@ -181,6 +181,6 @@ And here's the output from a successful run:
 ==> default: *******************************************************************************************
 ```
 
-Since this module protocol uses stdin and stdout for communication (and anything unexpected is an error, including anything written to stderr) I had to find a different way of printf-debugging my way through.  I settled on `import syslog` and dumping things into the vagrant machine's /var/log/syslog.
+Since this module protocol uses stdin and stdout for communication (and anything unexpected is an error, including anything written to stderr) I had to find a different way of printf-debugging my way through the python script (masterfiles/modules/packages/apt_get).  I settled on `import syslog` and dumping things into the vagrant machine's /var/log/syslog.
 
 And the problem turned out to be that cfengine was talking to my module using "options=foo" and I was expecting "Options=foo".
